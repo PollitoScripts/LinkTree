@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinkTree By Pollito</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+/* --- ESTILOS GENERALES --- */
+body {
+  font-family: 'JetBrains Mono', monospace;
+  background: black;
+  color: white;
+  cursor: crosshair;
+  animation: flicker 6s infinite;
+  overflow: hidden;
+  /* CENTRADO ABSOLUTO CORREGIDO */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+}
+
+/* Capa de inicio */
+#audio-unlock {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: black;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* --- TERMINAL DE BACKGROUND (Contenedor Principal Centrado) --- */
+.bg-terminal {
+  width: 95vw;
+  max-width: 500px;
+  background-color: rgba(15, 15, 15, 0.9);
+  border: 1px solid #333;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+  position: relative;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.bg-terminal-header {
+  background-color: #1a1a1a;
+  padding: 10px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #333;
+}
+
+.bg-terminal-body {
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+/* --- MODAL POP-UP (Dev Info) --- */
+#modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 10005;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.terminal-card {
+  width: 90vw;
+  max-width: 550px;
+  background-color: #0f0f0f;
+  border: 1px solid #333;
+}
+
+/* Decoración Común */
+.terminal-controls { display: flex; gap: 6px; }
+.control { width: 10px; height: 10px; border-radius: 50%; }
+.control.close { background-color: #ff5f56; }
+.control.minimize { background-color: #ffbd2e; }
+.control.maximize { background-color: #27c93f; }
+
+/* Links y Efectos */
+.command {
+  display: block;
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 10px;
+  margin-bottom: 10px;
+  text-decoration: none;
+  color: white;
+  transition: 0.2s;
+}
+
+.command:hover {
+  background: rgba(255,255,255,0.05);
+  box-shadow: 0 0 10px rgba(255,255,255,0.1);
+  color: #0f0;
+}
+
+.scanlines {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px);
+}
+
+#mouseLine { position: fixed; width: 100%; height: 1px; background: rgba(255,255,255,0.05); pointer-events: none; z-index: 100; }
+
+.cursor::after { content: "_"; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+
+<body>
+
+<div id="audio-unlock">
+    <div class="border border-white/20 p-8 bg-zinc-950 text-center">
+        <h2 class="text-lg mb-2">Bienvenido al LinkTree de</h2>
+        <h1 class="font-bold text-xl mb-4">Alejandro Tineo Morales</h1>
+        <p class="text-sm text-white/50 mb-6 italic">Conocido en redes como ak:"Pollito"</p>
+        <div class="animate-pulse text-xs tracking-widest text-green-500">[ CLICK TO INITIALIZE ]</div>
+    </div>
+</div>
+
+<div class="bg-terminal" id="main-ui" style="display: none;">
+    <div class="bg-terminal-header">
+        <span class="text-[10px] text-white/40 uppercase tracking-widest">pollito_os_v1.0.sh</span>
+        <div class="terminal-controls">
+            <div class="control minimize"></div>
+            <div class="control maximize"></div>
+            <div class="control close"></div>
+        </div>
+    </div>
+    
+    <div class="bg-terminal-body">
+        <img src="Logo.PNG" alt="Avatar" class="w-20 h-20 mx-auto rounded-full border border-white/20 mb-4">
+        <h1 id="typing" class="text-lg tracking-widest min-h-[1.5em]"></h1>
+		<p id="subtitle" class="text-white/40 text-[10px] mt-1 mb-8 whitespace-pre-line" data-text="[v1.0.4] Initializing core modules...&#10;> Alejandro Tineo Morales"></p>
+        <p id="subtitle" class="text-white/40 text-xs mt-1 mb-8" data-text="> Alejandro Tineo Morales"></p>
+
+        <a href="https://github.com/PollitoScripts" target="_blank" class="command" data-text="> GitHub"></a>
+        <a href="https://discord.gg/7T3p5anWFQ" target="_blank" class="command" data-text="> Discord"></a>
+        <a href="https://www.youtube.com/@PollitoScripts" target="_blank" class="command" data-text="> YouTube"></a>
+        <a href="#" id="cv-trigger" class="command" data-text="> Curriculum"></a>
+        <a href="#" id="dev-trigger" class="command" data-text="> Dev Information"></a>
+    </div>
+</div>
+
+<div id="modal-overlay">
+  <div class="terminal-card">
+    <div class="bg-terminal-header">
+      <span class="text-[10px] text-white/40 uppercase">dev_info.sh</span>
+      <div class="terminal-controls">
+        <div class="control close" onclick="closeModal()" style="cursor:pointer"></div>
+      </div>
+    </div>
+    <div class="p-5 text-sm text-green-400 min-h-[180px]" id="modal-text"></div>
+  </div>
+</div>
+
+<audio id="bootSound" src="TerminalOn.mp3"></audio>
+<audio id="typingSound" src="Typing.mp3"></audio>
+<audio id="beepSound" src="Beep.mp3"></audio>
+
+<div class="scanlines"></div>
+<div id="mouseLine"></div>
+
+<script>
+const bootSound = document.getElementById('bootSound');
+const typingSound = document.getElementById('typingSound');
+const beepSound = document.getElementById('beepSound');
+const mainUi = document.getElementById('main-ui');
+let modalTypingTimer = null;
+
+function playSound(audio, vol = 0.1) {
+    const s = audio.cloneNode(); s.volume = vol; s.play();
+}
+
+document.getElementById('audio-unlock').addEventListener('click', function() {
+    this.style.display = 'none';
+    mainUi.style.display = 'block';
+    bootSound.play();
+    setTimeout(initTyping, 800);
+});
+
+function initTyping() {
+    const textT = "./POLLITO";
+    const elT = document.getElementById("typing");
+    let i = 0;
+    function type() {
+        if(i < textT.length){
+            elT.innerHTML += textT.charAt(i);
+            playSound(typingSound, 0.1); i++;
+            setTimeout(type, 100);
+        } else {
+            elT.classList.add('cursor');
+            setTimeout(typeSubtitle, 500);
+        }
+    }
+    type();
+}
+
+function typeSubtitle() {
+    const elS = document.getElementById("subtitle");
+    const textS = elS.getAttribute("data-text");
+    elS.textContent = ""; let i = 0;
+    function type() {
+        if(i < textS.length){
+            elS.textContent += textS.charAt(i);
+            playSound(typingSound, 0.08); i++;
+            setTimeout(type, 60);
+        } else { setTimeout(initLinks, 400); }
+    }
+    type();
+}
+
+function initLinks() {
+    const cmds = document.querySelectorAll(".command");
+    cmds.forEach((el, index) => {
+        const txt = el.getAttribute("data-text");
+        el.textContent = ""; el.isTyped = false;
+        setTimeout(() => {
+            let i = 0;
+            function type() {
+                if(i < txt.length){
+                    el.textContent += txt.charAt(i);
+                    playSound(typingSound, 0.05); i++;
+                    setTimeout(type, 40);
+                } else { el.isTyped = true; }
+            }
+            type();
+        }, index * 400);
+
+        el.addEventListener("mouseenter", () => {
+            if(el.isTyped) {
+                playSound(beepSound, 0.1);
+                el.classList.add("glitch");
+                setTimeout(()=>el.classList.remove("glitch"), 200);
+            }
+        });
+    });
+}
+
+// LOGICA MODAL DEV INFO
+document.getElementById('dev-trigger').addEventListener('click', (e) => {
+    e.preventDefault();
+    if(!document.getElementById('dev-trigger').isTyped) return;
+    if(modalTypingTimer) clearTimeout(modalTypingTimer);
+    
+    document.getElementById('modal-overlay').style.display = 'flex';
+    const mText = document.getElementById('modal-text');
+    mText.innerHTML = "";
+    const info = `> SYSTEM STATUS: ONLINE\n> ARCH: x64_OS\n> LANGUAGES: AHK, PYTHON, HTML/CSS\n> SPECIALTY: SOFTWARE DEVELOPMENT, HELPDESK\n> LOCATION: SPAIN\n> STATUS: CODING...`;
+    
+    let i = 0;
+    function typeM() {
+        if(i < info.length){
+            mText.innerHTML += info.charAt(i) === "\n" ? "<br>" : info.charAt(i);
+            playSound(typingSound, 0.1); i++;
+            modalTypingTimer = setTimeout(typeM, 30);
+        }
+    }
+    modalTypingTimer = setTimeout(typeM, 400);
+});
+
+function closeModal() {
+    document.getElementById('modal-overlay').style.display = 'none';
+    if(modalTypingTimer) clearTimeout(modalTypingTimer);
+}
+
+// LOGICA CURRICULUM
+document.getElementById('cv-trigger').addEventListener('click', function(e) {
+    e.preventDefault();
+    
+    // Verificamos si ya terminó la animación de escritura
+    if (!this.isTyped) return;
+
+    const el = this;
+    const originalText = el.textContent;
+    const downloadUrl = "https://drive.google.com/uc?export=download&id=1x6iox1G-tp3nsWVle1E8mc-ksnzLv6xl";
+
+    // Feedback visual estilo hacker
+    el.textContent = "> REQUESTING ENCRYPTED_CV.PDF...";
+    playSound(beepSound, 0.2);
+
+    setTimeout(() => {
+        // Crear un elemento invisible para forzar la descarga
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.setAttribute('download', 'Curriculum_Alejandro_Tineo.pdf');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Restaurar el texto original después de un momento
+        setTimeout(() => {
+            el.textContent = originalText;
+        }, 1000);
+    }, 800);
+});
+
+document.addEventListener("mousemove",(e)=>{
+    document.getElementById("mouseLine").style.top = e.clientY+"px";
+});
+</script>
+
+</body>
+</html>
